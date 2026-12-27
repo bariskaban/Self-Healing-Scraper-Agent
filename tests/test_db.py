@@ -643,7 +643,9 @@ def test_the_api_runs_on_this_store(db, tmp_path):
         assert len(attach_run) == 1 and attach_run[0]["kind"] == "read" and attach_run[0]["result"] is None
         check_run(attach_run[0])
         assert client.post(f"/portals/{pid}/refresh").json() == {"runId": attach_run[0]["id"]}
-        db.publish_tenders(pid, [tender(pid, "A")])
+        # A passed deadline counts as a change, and the API reads the real clock: keep this one ahead of it.
+        deadline = datetime.now(UTC) + timedelta(days=30)
+        db.publish_tenders(pid, [tender(pid, "A", submission_deadline=deadline)])
         assert client.get(f"/portals/{pid}/tenders").json() == []
         assert client.get(f"/portals/{pid}").json()["tenderCount"] == 0
 
